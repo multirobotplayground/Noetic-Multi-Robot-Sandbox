@@ -1,0 +1,37 @@
+<!-- src/multirobotsimulations/launch/sandbox.launch (large_map.launch with the pose arguments of
+     docker/run_demo.sh) without gzclient and RViz: same robots, start
+     poses and analysis nodes. gl_prefix wraps only gzserver (e.g. "vglrun -d egl"). -->
+<launch>
+    <arg name="world_name" default="sandbox.world"/>
+    <arg name="robots" default="3"/>
+    <arg name="gl_prefix" default=""/>
+    <arg name="x0" default="8"/> <arg name="y0" default="7"/>
+    <arg name="x1" default="8"/> <arg name="y1" default="5"/>
+    <arg name="x2" default="6"/> <arg name="y2" default="7"/>
+
+    <param name="/use_sim_time" value="true"/>
+    <node name="gazebo" pkg="gazebo_ros" type="gzserver" launch-prefix="$(arg gl_prefix)"
+          args="-e ode $(arg world_name)" output="screen" required="true"/>
+
+    <include file="$(find multirobotsimulations)/launch/gazebo_add_robot.launch">
+        <arg name="robot_id" value="0"/> <arg name="x" value="$(arg x0)"/> <arg name="y" value="$(arg y0)"/>
+    </include>
+    <include file="$(find multirobotsimulations)/launch/gazebo_add_robot.launch">
+        <arg name="robot_id" value="1"/> <arg name="x" value="$(arg x1)"/> <arg name="y" value="$(arg y1)"/>
+    </include>
+    <include file="$(find multirobotsimulations)/launch/gazebo_add_robot.launch">
+        <arg name="robot_id" value="2"/> <arg name="x" value="$(arg x2)"/> <arg name="y" value="$(arg y2)"/>
+    </include>
+
+    <node name="node_data_analysis" pkg="multirobotexploration" type="explored_area.py" output="screen">
+        <param name="rate" value="1"/>
+        <param name="robots" value="$(arg robots)"/>
+    </node>
+    <node name="global_map_stitching_node" pkg="multirobotexploration" type="global_map_stitching_node" output="screen">
+        <param name="robots" value="$(arg robots)"/>
+    </node>
+
+    <node name="static_transform_publisher_1" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 /global_map /robot_0/map"/>
+    <node name="static_transform_publisher_2" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 /global_map /robot_1/map"/>
+    <node name="static_transform_publisher_3" pkg="tf2_ros" type="static_transform_publisher" args="0 0 0 0 0 0 /global_map /robot_2/map"/>
+</launch>
